@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slow and Steady</title>
+<meta name="claude:search" content="A slow tortoise puzzle game in an open garden with no grid, whose six chapters follow optimal transport theory: linear cost, the Kantorovich and Monge problems, Wasserstein distance, the Sinkhorn algorithm and entropic regularization. Tap to send a tortoise or baby tortoises one slow stride at a time from nests to snack patches, and beat the par transport plan. A patience and route-planning puzzle with plan tables, an animated Sinkhorn hint and the game design below.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#173a22;--red:#ff4d5e;--sun:#ffd23f;--paper:light-dark(#f3f8ea,#0d2214);--dink:light-dark(#17331f,#e8f2e0);--line:light-dark(#cfe0bd,#24402c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--g);color:#fff;font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+.game{padding:16px max(16px,4vw) 32px;display:flex;flex-direction:column;align-items:center;gap:12px;background:radial-gradient(120% 70% at 50% 0%,#2c5e35,var(--g) 70%)}
+header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0;font-weight:700}
+.lv{display:flex;align-items:center;gap:6px;font-weight:600}
+.lv span{min-width:8em;text-align:center;line-height:1.2}
+.lv span small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.lv em{font-style:normal;color:var(--sun);letter-spacing:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;min-height:44px;min-width:44px;padding:0 16px;background:#fff;color:var(--g);cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.ghost{background:rgba(255,255,255,.14);color:#fff}
+button.hot{background:var(--sun);color:#2b2100}
+.lv button{padding:0;font-size:22px}
+.hud{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hud>div{background:rgba(0,0,0,.24);border-radius:14px;padding:8px 12px}
+.hud small{display:block;font-size:13px;opacity:.78}
+.hud b{font-size:22px;font-weight:600;line-height:1.2}
+.bar{height:8px;background:rgba(255,255,255,.16);border-radius:4px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--sun);transition:width .4s}
+.bar i.low{background:var(--red)}
+.wrap{position:relative;width:min(100%,560px,calc((100dvh - 300px)*7/9));min-width:min(100%,300px);aspect-ratio:7/9;border-radius:24px;padding:12px;background:linear-gradient(#2f6b33,#1f4f25);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.18)}
+#board{display:block;width:100%;height:100%;border-radius:14px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.msg{min-height:26px;text-align:center;font-size:16px;opacity:.92;max-width:560px}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ov{position:absolute;inset:12px;border-radius:14px;background:rgba(13,36,20,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;overflow:auto}
+.ov.on{display:flex}
+.ov h2{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05}
+.ov p{margin:0;max-width:34ch}
+.ov .math{font-size:15px;opacity:.85;background:rgba(255,255,255,.1);border-radius:10px;padding:6px 10px}
+.ov table{border-collapse:collapse;font-size:14px}
+.ov th,.ov td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.18);text-align:center}
+.ov td small{color:var(--sun)}
+.ov .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.stars{font-size:44px;letter-spacing:8px;color:var(--sun);line-height:1}
+.opts{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:8px}
+.opts small{display:block;font-size:13px;opacity:.8;margin-bottom:4px}
+.seg{display:flex;background:rgba(0,0,0,.24);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;background:transparent;color:#fff;padding:0 6px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;color:var(--g);font-weight:600}
+.full{grid-column:1/-1}
+.chars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chars button{background:rgba(0,0,0,.24);color:#fff;padding:8px 4px;display:flex;flex-direction:column;align-items:center;font-weight:500;font-size:14px;line-height:1.3}
+.chars button[aria-pressed=true]{background:#fff;color:var(--g);font-weight:600}
+.chars button:disabled{opacity:.55}
+.chars svg{width:46px;height:50px}
+.chars span{font-size:13px;opacity:.85}
+.bob{animation:bob 2.4s ease-in-out infinite}
+.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.bob,.pulse{animation:none}}
+.doc{background:var(--paper);color:var(--dink);padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1140px;margin:0 auto}
+.doc h2{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 10px}
+.lede{font-size:18px;max-width:64ch;margin:0}
+.road{margin-top:28px;border-top:2px solid var(--line)}
+.ch{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) minmax(0,1fr);gap:6px 28px;padding:14px 0;border-bottom:2px solid var(--line)}
+.ch h3{margin:0;font-size:22px;line-height:1.15}
+.ch h3 small{display:block;font-size:14px;font-weight:500;opacity:.75}
+.ch p{margin:0}
+.ch .mx{font-size:15px;opacity:.85}
+.ch .bar2{height:8px;border-radius:4px;background:var(--red);margin-top:8px}
+@media(max-width:720px){.ch{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 48px;margin-top:36px}
+.doc h4{font-size:21px;margin:0 0 6px}
+.doc ul{padding-left:1.1em;margin:0}
+.doc li{margin:6px 0;max-width:62ch}
+.doc li b{color:var(--red)}
+</style>
+</head>
+<body>
+<section class="game">
+  <header>
+    <h1>Slow and Steady</h1>
+    <div class="lv">
+      <button class="ghost" id="prev" aria-label="Previous level">‹</button>
+      <span id="lvl">Level 1</span>
+      <button class="ghost" id="next" aria-label="Next level">›</button>
+    </div>
+  </header>
+  <div class="hud">
+    <div><small id="lab1">Taps used</small><b id="steps">0</b></div>
+    <div><small id="lab2">Par</small><b id="opt">0</b></div>
+    <div><small>Stamina</small><b id="en">0</b><div class="bar"><i id="enbar"></i></div></div>
+  </div>
+  <div class="wrap">
+    <svg id="board" viewBox="0 0 700 900" role="img" aria-label="Open garden with tortoises, nests, snack patches, rocks, bushes and ponds"></svg>
+    <div class="ov" id="ov"></div>
+  </div>
+  <div class="msg" id="msg" aria-live="polite">Tap anywhere: he takes one slow stride toward your finger.</div>
+  <div class="ctrl">
+    <button class="ghost" id="restart">Restart</button>
+    <button class="ghost" id="rules">Rules</button>
+    <button class="hot" id="hint">Hint</button>
+  </div>
+  <div class="opts">
+    <div><small>Pace</small><div class="seg" id="pace" role="group" aria-label="Pace"></div></div>
+    <div><small>Difficulty</small><div class="seg" id="diff" role="group" aria-label="Difficulty"></div></div>
+    <div class="full"><small id="chlabel">Your tortoise</small><div class="chars" id="chars" role="group" aria-label="Your tortoise"></div></div>
+  </div>
+</section>
+
+<section class="doc">
+  <div class="in">
+    <h2>Six chapters that follow the maths of moving things cheaply</h2>
+    <p class="lede">The levels retell optimal transport: how to move mass from where it is to where it is needed at the lowest total cost. Here the mass is hungry tortoises and the targets are snack patches. Each chapter adds one idea and one rule, so the puzzles get harder in the same order the theory builds up.</p>
+    <div class="road" id="road"></div>
+    <div class="cols">
+      <div>
+        <h4>How it plays</h4>
+        <ul>
+          <li>Each tap sends the active tortoise <b>one stride</b> straight toward your finger, at any angle. The dashed ring shows the longest stride; tap inside it for a shorter one.</li>
+          <li>Press and drag to aim: a line shows where he will stop. Let go to step.</li>
+          <li>From chapter 2, tap a nest or a baby tortoise to make it active. Choosing costs nothing.</li>
+          <li>Babies eat where they <b>stop</b>: end a stride close to a patch with bites left. Each baby eats one bite and naps. In chapter 1 the grown tortoise eats anything he passes.</li>
+          <li>Rocks, bushes and ponds stop him where he touches them. A stride that cannot move at all costs nothing.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Par, stars and stamina</h4>
+        <ul>
+          <li>Par is a score the game has proven possible: it finds the shortest paths around obstacles, walks each trip stride by stride, then solves the chapter's transport problem exactly.</li>
+          <li><b>3 stars</b> at par or better, 2 when close, 1 for finishing. Par is a real plan, not a perfect one, so sharp lines can beat it.</li>
+          <li>Stamina is par plus some spare. Run out and everyone naps; try again.</li>
+          <li>After a level, a table compares your transport plan with the best one.</li>
+          <li>Hints cap a level at 2 stars, except in the Sinkhorn chapter, where the blurry hint is free.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Pace, difficulty and tortoises</h4>
+        <ul>
+          <li><b>Pace</b>: Brisk 0.6 s, Tortoise 0.9 s or Sleepy 1.3 s per stride. It never changes the score.</li>
+          <li><b>Difficulty</b> adds obstacles, cuts spare stamina and, on Expert, adds a baby or a snack. Each difficulty keeps its own levels and stars.</li>
+          <li>Unlock Pebble at 6 stars, Rosie at 15 and Sunny at 30. Babies wear their family's shell colours, which also colour the hint arrows and plan tables.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Getting it on Google Play</h4>
+        <ul>
+          <li>The game is one HTML5 file. Wrap it with Capacitor, open the Android project in Android Studio, and build a signed App Bundle (.aab).</li>
+          <li>Play Console has a one-time $25 developer fee. New personal accounts must run a closed test with at least 12 testers for 14 days before releasing to everyone (check the current rule in Play Console).</li>
+          <li>The store listing needs a 512×512 icon, a 1024×500 feature graphic, phone screenshots and a privacy policy link. Progress stays on the device, so the Data safety form is simple.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+/* world units: garden 700 x 900, tortoise body radius TR, full stride SL, eating reach ER */
+const WW=700,HH=900,TR=26,SL=80,ER=36,PAD=0.6,SPAD=-0.05,KEY='slowsteady.v1';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const svg=$('board');
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const PACE=[['Brisk',600],['Tortoise',900],['Sleepy',1300]];
+const DIFF=[
+  {name:'Relaxed',food:l=>Math.min(6,2+((l-1)>>1)),obs:l=>Math.min(11,4+l),spare:l=>Math.max(3,6-Math.floor((l-1)/3)),cobs:3},
+  {name:'Normal',food:l=>Math.min(6,2+((l-1)>>1)),obs:l=>Math.min(14,5+Math.floor(l*1.2)),spare:l=>Math.max(2,4-Math.floor((l-1)/3)),cobs:5},
+  {name:'Expert',food:l=>Math.min(7,3+((l-1)>>1)),obs:l=>Math.min(16,7+Math.floor(l*1.5)),spare:l=>Math.max(1,2-Math.floor((l-1)/4)),cobs:7}
+];
+const CHAP=[
+  {name:'Linear',from:1,rule:'Every stride costs one tap, so cost grows in a straight line with distance.',
+   intro:'One tortoise, one rule: every stride costs one tap. Cost is linear in distance, so the cheapest plan is the shortest route that eats every snack.',
+   math:'cost = number of strides',mx:'c(x, y) = strides from x to y. Costs add up linearly along the route.'},
+  {name:'Kantorovich',from:6,rule:'Any baby may eat at any patch. A nest may split its family.',
+   intro:'Now you move mass. Each nest holds babies; each patch holds bites (the number on it). Tap a nest or baby to pick it, then stride. A nest may send its babies to different patches. Kantorovich called that splitting a transport plan.',
+   math:'min Σ γᵢⱼ cᵢⱼ   with rows = nest sizes, columns = bites',mx:'Find a plan γ: how many babies go from nest i to patch j. Minimise Σ γᵢⱼ cᵢⱼ, where cᵢⱼ is the strides of one trip.'},
+  {name:'Monge',from:11,rule:'Families stick together: every baby from one nest eats at the same patch.',
+   intro:'Monge\'s original problem allows no splitting. Each nest is sent to a single patch, a map T. The first baby of a family to eat chooses the family\'s patch. With fewer choices, par is usually higher than Kantorovich\'s.',
+   math:'min Σ aᵢ c(i, T(i))   one patch per nest',mx:'Choose a map T from nests to patches with every patch\'s bites used exactly. Stricter than Kantorovich, so its best cost is never lower.'},
+  {name:'Wasserstein',from:16,rule:'Tired legs: a baby\'s strides cost 1, 3, 5, 7 stamina, so a k-stride trip costs k².',
+   intro:'The Wasserstein-2 distance squares the cost of each trip. A baby\'s first stride costs 1 stamina, its second 3, its third 5, so a trip of k strides costs k². Two medium trips now beat one short plus one long. Par is W₂², the squared distance.',
+   math:'W₂² = min Σ γᵢⱼ cᵢⱼ²',mx:'Square each trip\'s strides before adding. W₂ itself is the square root of the average, per baby. Squaring punishes long trips.'},
+  {name:'Sinkhorn',from:21,rule:'Bigger colonies. The hint is free here: Sinkhorn\'s soft plan, blurrier every level.',
+   intro:'Bigger colonies, harder plans. The hint is free in this chapter: it animates the Sinkhorn algorithm, which blurs costs into a kernel e^(−c/ε), then rescales rows and columns again and again until every nest and patch balances. Each level the blur ε grows, so the advice gets fuzzier.',
+   math:'γ = diag(u) · e^(−c/ε) · diag(v)',mx:'Start from K = e^(−c/ε). Repeat: scale rows so nests match, scale columns so patches match. It converges to the entropic plan.'},
+  {name:'Regularization',from:26,rule:'Score = taps − ε × entropy of your plan. Mixing families earns a variety bonus.',
+   intro:'Entropic regularization joins the score: score = taps − ε·H(γ), where H is the entropy of your plan. Spreading families across patches earns a variety bonus, and ε grows every level. The hint shows Sinkhorn\'s exact answer for this ε before rounding to whole babies.',
+   math:'score = Σ γᵢⱼ cᵢⱼ − ε · H(γ)',mx:'H(γ) = −Σ p log p with p = γ / N. As ε grows the best plan spreads out more, trading short trips for variety.'}
+];
+const chapOf=l=>CHAP.reduce((c,ch,i)=>l>=ch.from?i:c,0);
+const FN=['Lettuce','Strawberry','Dandelion'];
+
+/* geometry */
+const hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const inWall=p=>p.x>=TR-1e-6&&p.y>=TR-1e-6&&p.x<=WW-TR+1e-6&&p.y<=HH-TR+1e-6;
+function segDist(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;
+  let t=l2?((p.x-a.x)*dx+(p.y-a.y)*dy)/l2:0;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
+}
+function clear(a,b,obs,pad=PAD){
+  if(!inWall(a)||!inWall(b))return false;
+  for(const o of obs)if(segDist(o,a,b)<o.r+TR+pad)return false;
+  return true;
+}
+function sweep(p,ux,uy,d,obs){
+  let t=d;
+  if(ux>1e-9)t=Math.min(t,(WW-TR-p.x)/ux);if(ux<-1e-9)t=Math.min(t,(TR-p.x)/ux);
+  if(uy>1e-9)t=Math.min(t,(HH-TR-p.y)/uy);if(uy<-1e-9)t=Math.min(t,(TR-p.y)/uy);
+  for(const o of obs){
+    const R=o.r+TR,fx=p.x-o.x,fy=p.y-o.y,b=fx*ux+fy*uy,c=fx*fx+fy*fy-R*R,disc=b*b-c;
+    if(disc<0)continue;
+    const t0=-b-Math.sqrt(disc),t1=-b+Math.sqrt(disc);
+    if(t0>=0)t=Math.min(t,t0-0.3);else if(t1>0)t=0;
+  }
+  return Math.max(0,t);
+}
+
+/* paths: visibility graph around obstacles + Dijkstra */
+function graph(obs,sp){
+  const pts=sp.slice(),n=12;
+  for(const o of obs){
+    const R=(o.r+TR)*1.03/Math.cos(Math.PI/n);
+    for(let i=0;i<n;i++){
+      const q={x:o.x+R*Math.cos(i*2*Math.PI/n),y:o.y+R*Math.sin(i*2*Math.PI/n)};
+      if(inWall(q)&&obs.every(z=>hyp(q,z)>z.r+TR+1))pts.push(q);
+    }
+  }
+  const V=pts.length,adj=[];
+  for(let i=0;i<V;i++)adj.push(new Float64Array(V).fill(Infinity));
+  for(let i=0;i<V;i++)for(let j=i+1;j<V;j++)if(clear(pts[i],pts[j],obs)){adj[i][j]=adj[j][i]=hyp(pts[i],pts[j])}
+  return{pts,adj,obs};
+}
+function dijk(G,p,pad=PAD){
+  const V=G.pts.length,d=new Float64Array(V).fill(Infinity),pr=new Int32Array(V).fill(-2),done=new Uint8Array(V);
+  for(let i=0;i<V;i++){const q=G.pts[i];if(hyp(p,q)<1e-6||clear(p,q,G.obs,pad)){d[i]=hyp(p,q);pr[i]=-1}}
+  for(;;){
+    let u=-1,b=Infinity;
+    for(let i=0;i<V;i++)if(!done[i]&&d[i]<b){b=d[i];u=i}
+    if(u<0)break;done[u]=1;const row=G.adj[u];
+    for(let v=0;v<V;v++){const w=row[v];if(w<Infinity&&b+w<d[v]){d[v]=b+w;pr[v]=u}}
+  }
+  return{d,pr,p};
+}
+function chain(G,R,j){const out=[];let c=j;while(c>=0){out.unshift(G.pts[c]);c=R.pr[c]}return out}
+/* best visiting order for one tortoise (bitmask DP) */
+function order(n,D){
+  if(!n)return{cost:0,ord:[]};
+  const M=1<<n,dp=[],pr=[];
+  for(let m=0;m<M;m++){dp.push(new Array(n).fill(Infinity));pr.push(new Array(n).fill(-1))}
+  for(let j=0;j<n;j++)dp[1<<j][j]=D(0,j+1);
+  for(let m=1;m<M;m++)for(let j=0;j<n;j++){
+    if(!(m>>j&1)||dp[m][j]===Infinity)continue;
+    for(let k=0;k<n;k++){if(m>>k&1)continue;const v=dp[m][j]+D(j+1,k+1),nm=m|1<<k;if(v<dp[nm][k]){dp[nm][k]=v;pr[nm][k]=j}}
+  }
+  let best=Infinity,e=-1;for(let j=0;j<n;j++)if(dp[M-1][j]<best){best=dp[M-1][j];e=j}
+  const ord=[];let m=M-1;while(e>=0){ord.unshift(e);const pe=pr[m][e];m&=~(1<<e);e=pe}
+  return{cost:best,ord};
+}
+function route(G,R0,Rs,ids){
+  const poly=[{x:R0.p.x,y:R0.p.y,f:-1}];let R=R0;
+  for(const id of ids){
+    const seg=chain(G,R,id+1);
+    seg.forEach((q,i)=>poly.push({x:q.x,y:q.y,f:i===seg.length-1?id:-1}));
+    R=Rs[id+1];
+  }
+  return poly;
+}
+/* walk a polyline in full strides. end: eat only where a stride stops; avoid: never stop near these */
+function walk(poly,obs,fp=PAD,opt={}){
+  const cum=[0];for(let i=1;i<poly.length;i++)cum.push(cum[i-1]+hyp(poly[i-1],poly[i]));
+  const tot=cum[cum.length-1],marks=poly.map((q,i)=>[cum[i],q]).filter(m=>m[1].f>=0);
+  const at=s=>{let i=1;while(i<cum.length-1&&cum[i]<s)i++;const a=poly[i-1],b=poly[i],k=(s-cum[i-1])/((cum[i]-cum[i-1])||1);return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}};
+  const avoid=opt.avoid||[];
+  let s=0,pos={x:poly[0].x,y:poly[0].y};const steps=[pos],ate=new Set();
+  while(ate.size<marks.length&&steps.length<300){
+    let ns=-1,np=null;const pad=steps.length===1?fp:PAD;
+    for(let t=Math.min(tot,s+2.6*SL);t>s+0.5;t-=2){
+      const q=at(t),d=hyp(q,pos);
+      if(d>SL||d<8||!clear(pos,q,obs,pad))continue;
+      if(avoid.some(z=>hyp(q,z)<=ER+3))continue;
+      if(opt.end&&marks.some(([ms,m])=>{const h=hyp(q,m);return h>ER-1&&h<=ER+1}))continue;
+      if(!opt.end&&marks.some(([ms,m],mi)=>!ate.has(mi)&&ms>s+0.5&&ms<=t&&segDist(m,pos,q)>ER-2))continue;
+      ns=t;np=q;break;
+    }
+    if(ns<0){ns=Math.min(tot,s+8);np=at(ns);steps.bad=1}
+    marks.forEach(([ms,m],mi)=>{if(opt.end?hyp(np,m)<=ER-1:segDist(m,pos,np)<=ER-2)ate.add(mi)});
+    s=ns;pos=np;steps.push(pos);
+  }
+  return steps;
+}
+
+/* transport solvers */
+function hung(a){
+  const n=a.length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){
+    p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF),used=new Array(n+1).fill(false);
+    do{
+      used[j0]=true;const i0=p[j0];let delta=INF,j1=0;
+      for(let j=1;j<=n;j++)if(!used[j]){const c=a[i0-1][j-1]-u[i0]-v[j];if(c<minv[j]){minv[j]=c;way[j]=j0}if(minv[j]<delta){delta=minv[j];j1=j}}
+      for(let j=0;j<=n;j++)if(used[j]){u[p[j]]+=delta;v[j]-=delta}else minv[j]-=delta;
+      j0=j1;
+    }while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0);
+  }
+  const ans=new Array(n);for(let j=1;j<=n;j++)ans[p[j]-1]=j-1;return ans;
+}
+/* Kantorovich with whole babies: expand nests and bites into an assignment problem */
+function ot(a,b,c){
+  const rows=[],cols=[];
+  a.forEach((x,i)=>{for(let k=0;k<x;k++)rows.push(i)});b.forEach((x,j)=>{for(let k=0;k<x;k++)cols.push(j)});
+  const asg=hung(rows.map(i=>cols.map(j=>c[i][j]))),plan=a.map(()=>b.map(()=>0));let cost=0;
+  asg.forEach((cj,ri)=>{plan[rows[ri]][cols[cj]]++;cost+=c[rows[ri]][cols[cj]]});
+  return{plan,cost};
+}
+/* Monge: every nest to one patch, bites used exactly */
+function monge(a,b,c){
+  let best=Infinity,bm=null;const rem=b.slice(),T=[];
+  (function rec(i,cost){
+    if(cost>=best)return;
+    if(i===a.length){if(rem.every(x=>x===0)){best=cost;bm=T.slice()}return}
+    for(let j=0;j<b.length;j++)if(rem[j]>=a[i]){rem[j]-=a[i];T[i]=j;rec(i+1,cost+a[i]*c[i][j]);rem[j]+=a[i]}
+  })(0,0);
+  if(!bm)return null;
+  const plan=a.map((x,i)=>b.map((y,j)=>bm[i]===j?x:0));
+  return{plan,cost:best};
+}
+const entropy=g=>{const N=sum(g.map(sum));let h=0;g.forEach(r=>r.forEach(x=>{if(x>0){const q=x/N;h-=q*Math.log(q)}}));return h};
+/* entropic regularized plan over whole babies: enumerate every plan */
+function regOpt(a,b,c,eps){
+  const m=a.length,n=b.length,g=a.map(()=>new Array(n).fill(0)),rem=b.slice();let best={score:Infinity};
+  (function rec(i,j,left){
+    if(i===m){const cost=sum(g.map((r,ii)=>sum(r.map((x,jj)=>x*c[ii][jj])))),sc=cost-eps*entropy(g);if(sc<best.score)best={score:sc,plan:g.map(r=>r.slice()),cost};return}
+    if(j===n-1){if(left>rem[j])return;g[i][j]=left;rem[j]-=left;rec(i+1,0,i+1<m?a[i+1]:0);rem[j]+=left;g[i][j]=0;return}
+    for(let x=0;x<=Math.min(left,rem[j]);x++){g[i][j]=x;rem[j]-=x;rec(i,j+1,left-x);rem[j]+=x}
+    g[i][j]=0;
+  })(0,0,a[0]);
+  return best;
+}
+/* Sinkhorn: frames of the plan as rows and columns are rescaled */
+function sinkhorn(a,b,c,tau,it=25){
+  const K=c.map(r=>r.map(x=>Math.exp(-x/tau)));let u=a.map(()=>1),v=b.map(()=>1);
+  const P=()=>K.map((r,i)=>r.map((k,j)=>u[i]*k*v[j])),N=sum(a);
+  const P0=P(),s0=sum(P0.flat()),fr=[P0.map(r=>r.map(x=>x*N/s0))];
+  for(let t=0;t<it;t++){
+    u=a.map((ai,i)=>ai/sum(K[i].map((k,j)=>k*v[j])));fr.push(P());
+    v=b.map((bj,j)=>bj/sum(K.map((r,i)=>r[j]*u[i])));fr.push(P());
+  }
+  return fr;
+}
+
+/* levels */
+function makeObs(r,k){
+  const obs=[];
+  for(let t=0;obs.length<k&&t<400;t++){
+    const kind=r()<.14?2:r()<.6?0:1,rad=kind===2?58+r()*26:kind===0?24+r()*16:30+r()*16;
+    const o={x:rad*.5+r()*(WW-rad),y:rad*.5+r()*(HH-rad),r:rad,k:kind};
+    if(obs.some(z=>hyp(z,o)<z.r+o.r+10))continue;
+    obs.push(o);
+  }
+  return obs;
+}
+function spotter(r,obs){
+  return far=>{for(let t=0;t<300;t++){const q={x:TR+20+r()*(WW-2*TR-40),y:TR+20+r()*(HH-2*TR-40)};if(obs.every(z=>hyp(q,z)>z.r+TR+8)&&far.every(([p,m])=>hyp(p,q)>m))return q}return null};
+}
+function genSingle(l,di,cut=0){
+  const D=DIFF[di],r=rng(l*7919+di*104729+13+cut*31),n=D.food(l),k=Math.max(0,D.obs(l)-cut);let fb=null;
+  for(let a=0;a<60;a++){
+    const obs=makeObs(r,k),spot=spotter(r,obs);
+    const start=spot([]);if(!start)continue;
+    const foods=[];
+    for(let i=0;i<n;i++){const q=spot([[start,170],...foods.map(f=>[f,120])]);if(!q)break;foods.push({x:q.x,y:q.y,t:(i+l)%3,b:1})}
+    if(foods.length<n)continue;
+    const G=graph(obs,[start,...foods]),Rs=[start,...foods].map(p=>dijk(G,p));
+    if(foods.some((f,i)=>Rs[0].d[i+1]===Infinity))continue;
+    const best=order(n,(i,j)=>Rs[i].d[j]);
+    const steps=walk(route(G,Rs[0],Rs,best.ord),obs);
+    const par=steps.length-1;
+    if(steps.bad||par<n*1.5+3)continue;
+    const lv={mode:0,ch:0,obs,start,patches:foods,G,Rs,par,parTaps:par,steps};
+    if(!fb)fb=lv;
+    if(l>=3){
+      let cur=0,left=foods.map((f,i)=>i),g=0;
+      while(left.length){let bi=0;left.forEach((f,i)=>{if(Rs[cur].d[f+1]<Rs[cur].d[left[bi]+1])bi=i});g+=Rs[cur].d[left[bi]+1];cur=left[bi]+1;left.splice(bi,1)}
+      if(g<=best.cost*1.04)continue;
+    }
+    return lv;
+  }
+  return fb||genSingle(l,di,cut+2);
+}
+function genColony(l,di,ch,cut=0){
+  const li=Math.min(l-CHAP[ch].from,6),r=rng(l*7919+di*104729+13+cut*31),D=DIFF[di];
+  const m=ch===4?3+(li>=2):2+(li>=2);
+  let n=ch===4?3+(li>=3):2+(li>=1);if(ch===2)n=Math.min(n,m);
+  const N=Math.max(m,n,ch===4?6+li+(di===2):4+Math.floor(li*.75)+(di===2));
+  const k=Math.max(0,Math.min(12,D.cobs+li)-cut);
+  const eps=ch===5?Math.min(16,4+2*(l-CHAP[5].from)):0,tau=ch===4?0.6+0.5*li:ch===5?eps/N:1;
+  let fb=null;
+  for(let at=0;at<80;at++){
+    const obs=makeObs(r,k),spot=spotter(r,obs),nests=[],patches=[];
+    for(let i=0;i<m;i++){const q=spot(nests.map(z=>[z,150]));if(!q)break;nests.push({x:q.x,y:q.y,a:1})}
+    if(nests.length<m)continue;
+    for(let j=0;j<n;j++){const q=spot([...nests.map(z=>[z,200]),...patches.map(z=>[z,150])]);if(!q)break;patches.push({x:q.x,y:q.y,b:0,t:(j+l)%3})}
+    if(patches.length<n)continue;
+    for(let e=m;e<N;){const i=Math.floor(r()*m);if(nests[i].a<4){nests[i].a++;e++}}
+    const a=nests.map(z=>z.a);
+    if(ch===2){
+      const T=nests.map((z,i)=>i<n?i:Math.floor(r()*n));
+      for(let i=T.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[T[i],T[j]]=[T[j],T[i]]}
+      T.forEach((j,i)=>patches[j].b+=a[i]);
+    }else{
+      patches.forEach(p=>p.b=1);
+      for(let e=n;e<N;){const j=Math.floor(r()*n);if(patches[j].b<5){patches[j].b++;e++}}
+    }
+    const b=patches.map(p=>p.b);
+    const G=graph(obs,[...nests,...patches]),walks=[],C=[];let ok=true;
+    nests.forEach((z,i)=>{
+      const R=dijk(G,z);walks.push([]);C.push([]);
+      patches.forEach((p,j)=>{
+        if(R.d[m+j]===Infinity){ok=false;walks[i].push([]);C[i].push(99);return}
+        const seg=chain(G,R,m+j),poly=[{x:z.x,y:z.y,f:-1},...seg.map((q,s)=>({x:q.x,y:q.y,f:s===seg.length-1?j:-1}))];
+        const st=walk(poly,obs,PAD,{end:true,avoid:patches.filter((q,jj)=>jj!==j)});
+        if(st.bad)ok=false;
+        walks[i].push(st);C[i].push(st.length-1);
+      });
+    });
+    if(!ok||C.flat().some(x=>x<2))continue;
+    const base=ot(a,b,C),same=(p,q)=>JSON.stringify(p)===JSON.stringify(q);
+    let sol,accept;
+    if(ch===2){const mo=monge(a,b,C);if(!mo)continue;sol={plan:mo.plan,par:mo.cost,parTaps:mo.cost};accept=mo.cost>base.cost}
+    else if(ch===3){const o2=ot(a,b,C.map(r=>r.map(x=>x*x)));sol={plan:o2.plan,par:o2.cost,parTaps:sum(o2.plan.map((r,i)=>sum(r.map((x,j)=>x*C[i][j]))))};accept=!same(o2.plan,base.plan)}
+    else if(ch===5){const ro=regOpt(a,b,C,eps);sol={plan:ro.plan,par:Math.round(ro.score*10)/10,parTaps:ro.cost};accept=!same(ro.plan,base.plan)}
+    else{
+      sol={plan:base.plan,par:base.cost,parTaps:base.cost};
+      const rem=b.slice();let g=0;a.forEach((x,i)=>{for(let q=0;q<x;q++){let bj=-1;rem.forEach((y,j)=>{if(y>0&&(bj<0||C[i][j]<C[i][bj]))bj=j});rem[bj]--;g+=C[i][bj]}});
+      accept=g>base.cost;
+    }
+    const lv={mode:1,ch,obs,nests,patches,C,walks,G,eps,tau,...sol};
+    if(!fb)fb=lv;
+    if(accept)return lv;
+  }
+  return fb||genColony(l,di,ch,cut+2);
+}
+const genLevel=(l,di)=>{const ch=chapOf(l);return ch?genColony(l,di,ch):genSingle(l,di)};
+
+/* sprites (drawn around 0,0) */
+const ROCK=`<ellipse cx="5" cy="14" rx="38" ry="20" fill="#000" opacity=".2"/><path d="M-36 12C-40-10-20-32 2-32 28-32 40-12 36 10 32 26-30 28-36 12Z" fill="#7f878d"/><path d="M-30 4C-28-14-12-26 4-26 20-26 30-14 30 0 10-8-10-6-30 4Z" fill="#aab2b8"/><path d="M-10-16q9-6 19-2" stroke="#e3e7ea" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+const BUSH=`<ellipse cx="5" cy="18" rx="38" ry="16" fill="#000" opacity=".2"/><circle cx="-16" cy="6" r="22" fill="#2a6b30"/><circle cx="16" cy="6" r="22" fill="#2a6b30"/><circle cx="0" cy="-12" r="24" fill="#347d39"/><circle cx="-6" cy="-18" r="10" fill="#4f9e4d"/><circle cx="-22" cy="0" r="7" fill="#4f9e4d"/><circle cx="12" cy="-4" r="4" fill="#8fd06a"/><circle cx="20" cy="10" r="3" fill="#8fd06a"/>`;
+const POND=R=>`<ellipse cx="4" cy="7" rx="${R}" ry="${R*.96}" fill="#000" opacity=".14"/><circle r="${R}" fill="#4f8a35"/><circle r="${R-7}" fill="url(#wa)"/><path d="M${-R*.55} ${-R*.25}q${R*.2} ${-R*.12} ${R*.4} 0M${-R*.2} ${R*.3}q${R*.18} ${-R*.1} ${R*.36} 0" stroke="#d8f1ff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><g transform="translate(${R*.32} ${-R*.18})"><path d="M0 0L${R*.2} ${-R*.06}A${R*.21} ${R*.21} 0 1 1 ${R*.2} ${R*.06}Z" fill="#5fae3c" stroke="#3f8a2c" stroke-width="2"/></g><circle cx="${-R*.3}" cy="${R*.45}" r="${R*.1}" fill="#5fae3c"/>`;
+const FOOD=[
+  `<ellipse cy="20" rx="26" ry="8" fill="#000" opacity=".16"/><path d="M0 22C-32 18-30-14-12-22-4-30 4-30 12-22 30-14 32 18 0 22Z" fill="#4fae2f"/><path d="M0 20C-20 14-18-8-6-15 0-19 6-15 6-15 18-6 16 14 0 20Z" fill="#a4e463"/><path d="M0 20V-14M0 6-10-3M0 6 10-3" stroke="#eefbd5" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  `<ellipse cy="22" rx="20" ry="7" fill="#000" opacity=".16"/><path d="M0 26C-24 14-28-10-12-14-6-16-2-14 0-12 2-14 6-16 12-14 28-10 24 14 0 26Z" fill="#ff4d5e"/><path d="M-15-7C-11-11-7-11-5-9" stroke="#ffa3ad" stroke-width="4" fill="none" stroke-linecap="round"/>${[[-8,0],[6,-2],[0,10],[-12,10],[12,8],[-2,-6]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.4" fill="#ffe08a"/>`).join('')}<path d="M0-12-14-22-4-18 0-30 4-18 14-22Z" fill="#3c9a3a"/>`,
+  `<ellipse cy="22" rx="26" ry="7" fill="#000" opacity=".16"/><path d="M0 18-28 22-18 12-30 4-14 6-22-6-4 6Z" fill="#3f9a36"/><path d="M0 18 28 22 18 12 30 4 14 6 22-6 4 6Z" fill="#3f9a36"/><path d="M0 18V2" stroke="#3f9a36" stroke-width="4"/>${[0,36,72,108,144,180,216,252,288,324].map(a=>`<ellipse cy="-17" rx="4.5" ry="10" fill="#ffd23f" transform="rotate(${a} 0 -6)"/>`).join('')}<circle cy="-6" r="7" fill="#f29e0b"/>`
+];
+const NEST=c=>`<ellipse cx="3" cy="6" rx="40" ry="30" fill="#000" opacity=".16"/><ellipse rx="40" ry="30" fill="#8a5d34" stroke="${c}" stroke-width="5"/><ellipse rx="29" ry="20" fill="#5e3b1e"/><path d="M-22 10l6-7 5 6M14 12l5-8 6 7M-6-14l5-6 5 6" stroke="#fff6e0" stroke-width="3" fill="none" stroke-linejoin="round"/>`;
+const CH=[
+  {name:'Olive',need:0,sh:'#74441e',in:'#a5692c',ce:'#d79d55',ln:'#6b3f1b',rim:'#4a2a10',sk:'#93ab4c',hd:'#a3bc58',st:'#5d6e2c',col:'#c98a3e'},
+  {name:'Pebble',need:6,sh:'#455866',in:'#6c8696',ce:'#b3cbd6',ln:'#33434e',rim:'#26323a',sk:'#9aae86',hd:'#a9bd94',st:'#5a6b4c',col:'#5aa9e6'},
+  {name:'Rosie',need:15,sh:'#9c3b61',in:'#cf668c',ce:'#f6b0c8',ln:'#74284a',rim:'#55193a',sk:'#93ab4c',hd:'#a3bc58',st:'#5d6e2c',x:'flower',col:'#ff6fa3'},
+  {name:'Sunny',need:30,sh:'#86630c',in:'#d8a21c',ce:'#ffe07a',ln:'#6f520a',rim:'#4d3906',sk:'#b0c25a',hd:'#bccd66',st:'#6a7a2c',x:'hat',col:'#ffd23f'}
+];
+const LEGS=[[-27,-20],[27,-20],[-27,22],[27,22]];
+const FLOWER=`<g transform="translate(-14 -18)">${[0,72,144,216,288].map(a=>`<circle cy="-6" r="5" fill="#fff" transform="rotate(${a})"/>`).join('')}<circle r="4" fill="#ffd23f"/></g>`;
+const HAT=`<ellipse cx="2" cy="2" rx="20" ry="18" fill="#000" opacity=".18"/><circle r="19" fill="#e8c36a" stroke="#b08a35" stroke-width="2.5"/><circle r="10" fill="#f4d98f" stroke="#c9a24a" stroke-width="2"/><circle r="10" fill="none" stroke="#ff4d5e" stroke-width="3"/><path d="M-6-5a8 8 0 0 1 9-3" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6" stroke-linecap="round"/>`;
+const body=c=>`<ellipse cx="6" cy="9" rx="34" ry="38" fill="#000" opacity=".22"/>
+${LEGS.map(([x,y])=>`<ellipse class="lg" cx="${x}" cy="${y}" rx="10" ry="12" fill="${c.sk}" stroke="${c.st}" stroke-width="2.5"/>`).join('')}
+<path d="M-6 33 0 46 6 33Z" fill="${c.sk}" stroke="${c.st}" stroke-width="2"/>
+<g class="hd"><ellipse cy="-42" rx="13" ry="15" fill="${c.hd}" stroke="${c.st}" stroke-width="2.5"/><circle cx="-6" cy="-47" r="3.4" fill="#1b1b1b"/><circle cx="6" cy="-47" r="3.4" fill="#1b1b1b"/><circle cx="-5" cy="-48" r="1.1" fill="#fff"/><circle cx="7" cy="-48" r="1.1" fill="#fff"/></g>
+<ellipse rx="31" ry="35" fill="${c.sh}" stroke="${c.rim}" stroke-width="3"/>
+<ellipse rx="25" ry="29" fill="${c.in}"/>
+<path d="M0-11 10-5 10 7 0 13-10 7-10-5Z" fill="${c.ce}" stroke="${c.ln}" stroke-width="2.5"/>
+<path d="M0-11V-29M10-5 22-14M10 7 22 16M0 13V29M-10 7-22 16M-10-5-22-14" stroke="${c.ln}" stroke-width="2.5"/>
+<path d="M-22-14C-16-28 6-32 16-24" stroke="#fff" stroke-width="4" opacity=".28" fill="none" stroke-linecap="round"/>
+${c.x==='flower'?FLOWER:''}${c.x==='hat'?HAT:''}`;
+
+/* saved progress */
+const blank=()=>({unlocked:1,stars:{},best:{}});
+const save={v:2,pace:1,diff:1,ch:0,seen:{},d:[blank(),blank(),blank()]};
+const cur=()=>{const d=save.d[save.diff];d.best=d.best||{};return d};
+const total=()=>save.d.reduce((s,d)=>s+sum(Object.values(d.stars)),0);
+function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+function load(){
+  try{
+    const v=JSON.parse(localStorage.getItem(KEY));if(!v)return false;
+    if(v.v===2)Object.assign(save,v);
+    else if(v.unlocked)save.d[1]={unlocked:v.unlocked,stars:v.stars||{},best:{}};
+    save.seen=save.seen||{};
+    return true;
+  }catch(e){return false}
+}
+
+let L,S,busy=false,aim=null,els=[];
+const fam=i=>CH[i%4];
+function newState(l){
+  L=genLevel(l,save.diff);
+  const D=DIFF[save.diff],ch=L.ch;
+  let ag,max;
+  if(!L.mode){ag=[{x:L.start.x,y:L.start.y,ang:0,k:0,full:0,nest:-1,trail:[]}];max=L.par+D.spare(l)}
+  else{
+    ag=L.nests.flatMap((z,i)=>Array.from({length:z.a},()=>({x:z.x,y:z.y,ang:180,k:0,full:0,nest:i,trail:[]})));
+    const sp=D.spare(2+2*(l-CHAP[ch].from))+Math.ceil(ag.length/2);
+    max=ch===3?L.par+3*sp:L.parTaps+sp;
+  }
+  S={v:4,diff:save.diff,l,ag,act:0,bites:L.patches.map(p=>p.b),fam:L.mode?L.nests.map(()=>-1):[],
+     plan:L.mode?L.nests.map(()=>L.patches.map(()=>0)):[],steps:0,used:0,energy:max,max,hint:0,done:0};
+}
+const score=()=>L.ch===3?S.used:L.ch===5?Math.round((S.steps-L.eps*entropy(S.plan))*10)/10:S.steps;
+const fmt=x=>Math.abs(x-Math.round(x))<.05?String(Math.round(x)):x.toFixed(1);
+
+function draw(){
+  const r=rng(S.l*31+save.diff*7+5),R=()=>r();
+  let g=`<defs><radialGradient id="gr" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#9ad866"/><stop offset="1" stop-color="#6db343"/></radialGradient><radialGradient id="wa" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#86d0f2"/><stop offset="1" stop-color="#2d80bb"/></radialGradient></defs><rect width="${WW}" height="${HH}" fill="url(#gr)"/>`;
+  for(let i=0;i<9;i++)g+=`<ellipse cx="${R()*WW}" cy="${R()*HH}" rx="${60+R()*90}" ry="${40+R()*60}" fill="#b4e47a" opacity=".28"/>`;
+  for(let i=0;i<46;i++){const x=R()*WW,y=R()*HH;g+=`<path d="M${x} ${y}q-3-12 2-20M${x+8} ${y+2}q2-10 8-14" stroke="#5fa23c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`}
+  for(let i=0;i<14;i++){const x=R()*WW,y=R()*HH;g+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" opacity=".9"/><circle cx="${x}" cy="${y}" r="1.8" fill="#ffd23f"/>`}
+  for(let i=0;i<8;i++)g+=`<ellipse cx="${R()*WW}" cy="${R()*HH}" rx="6" ry="4" fill="#c4cba8" opacity=".85"/>`;
+  g+=`<g id="trail"></g><g id="route" style="display:none"></g>`;
+  L.obs.slice().sort((a,b)=>a.y-b.y).forEach(o=>{g+=`<g transform="translate(${o.x} ${o.y})">${o.k===2?POND(o.r):`<g transform="scale(${o.r/(o.k?40:36)})">${o.k?BUSH:ROCK}</g>`}</g>`});
+  if(L.mode)L.nests.forEach((z,i)=>{g+=`<g transform="translate(${z.x} ${z.y})">${NEST(fam(i).col)}</g>`});
+  L.patches.forEach((f,j)=>{g+=`<g id="p${j}" transform="translate(${f.x} ${f.y})"><g transform="scale(.85)"><g class="bob" style="animation-delay:${-j*0.4}s">${FOOD[f.t]}</g></g>${L.mode?`<g transform="translate(24 -26)"><circle r="14" fill="#fff" stroke="#173a22" stroke-width="3"/><text id="pb${j}" y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="#173a22" font-family="Fredoka,system-ui,sans-serif"></text></g>`:''}</g>`});
+  g+=`<g id="plan" style="display:none"></g>`;
+  g+=`<g id="hintg" style="display:none"><line id="hintl" stroke="#ffd23f" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/><circle id="hintc" r="20" fill="none" stroke="#ffd23f" stroke-width="7" class="pulse"/></g>`;
+  g+=`<circle id="ring" r="${SL}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="7 11"/>`;
+  g+=`<g id="aim" style="display:none"><line id="aiml" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/><circle id="aimc" r="11" fill="#fff" stroke="#173a22" stroke-width="3"/></g>`;
+  g+=`<g id="ags"></g>`;
+  svg.innerHTML=g;
+  S.ag.forEach(a=>a.trail.forEach(t=>addPrint(t,a.nest>=0)));
+  L.patches.forEach((p,j)=>patchUI(j));
+  agents();
+  $('ov').className='ov';
+}
+function patchUI(j){
+  const el=$('p'+j);if(!el)return;
+  if(!L.mode){el.style.display=S.bites[j]?'':'none';return}
+  $('pb'+j).textContent=S.bites[j];el.style.opacity=S.bites[j]?1:.35;
+}
+function addPrint([x,y,a],small){
+  $('trail').insertAdjacentHTML('beforeend',`<g transform="translate(${x} ${y}) rotate(${a}) scale(${small?.7:1})" fill="#3f7f2a" opacity=".38"><ellipse cx="-9" cy="-4" rx="4.5" ry="5.5"/><ellipse cx="9" cy="6" rx="4.5" ry="5.5"/></g>`);
+}
+/* draw agents: napping first, active last so it sits on top */
+function agents(){
+  const ord=S.ag.map((a,i)=>i).sort((i,j)=>(S.ag[j].full-S.ag[i].full)||(i===S.act)-(j===S.act));
+  $('ags').innerHTML=ord.map(i=>{const a=S.ag[i],c=a.nest<0?CH[save.ch]:fam(a.nest);return `<g id="a${i}"><g class="rot">${body(c)}</g>${a.full?'<text x="14" y="-14" font-size="18" font-weight="700" fill="#fff" font-family="Fredoka,system-ui,sans-serif">z</text>':''}</g>`}).join('');
+  els=S.ag.map((a,i)=>{const g=$('a'+i);return{g,rot:g.querySelector('.rot'),legs:[...g.querySelectorAll('.lg')],hd:g.querySelector('.hd')}});
+  S.ag.forEach((a,i)=>place(i));
+}
+function vis(i){
+  const a=S.ag[i];
+  if(a.nest>=0&&!a.full&&a.k===0&&i!==S.act){
+    const w=S.ag.map((b,j)=>j).filter(j=>S.ag[j].nest===a.nest&&!S.ag[j].full&&S.ag[j].k===0&&j!==S.act),q=w.indexOf(i),an=q*2*Math.PI/w.length-Math.PI/2;
+    return{x:a.x+Math.cos(an)*19,y:a.y+Math.sin(an)*14};
+  }
+  return{x:a.x,y:a.y};
+}
+function place(i){
+  const e=els[i],a=S.ag[i];if(!e)return;const p=vis(i);
+  e.g.setAttribute('transform',`translate(${p.x} ${p.y})`);
+  e.rot.setAttribute('transform',`rotate(${a.ang}) scale(${a.nest<0?.78:.58})`);
+  if(i===S.act){const rg=$('ring');rg.setAttribute('cx',a.x);rg.setAttribute('cy',a.y);rg.style.display=a.full||S.done?'none':''}
+}
+function legs(e){
+  const el=els[S.act];if(!el)return;const s=Math.sin(e*Math.PI*4)*6;
+  el.legs.forEach((g,i)=>g.setAttribute('cy',LEGS[i][1]+((i===0||i===3)?-s:s)));
+  el.hd.setAttribute('transform',`translate(0 ${-Math.abs(s)/3})`);
+}
+function hud(){
+  const stars=cur().stars[S.l]||0,ch=L.ch;
+  $('lvl').innerHTML=`Level ${S.l} <em>${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</em><small>${CHAP[ch].name}</small>`;
+  $('lab1').textContent=ch===3?'Stamina used':ch===5?'Score':'Taps used';
+  $('lab2').textContent=ch===3?'Par (W₂²)':ch===5?`Par · ε ${L.eps}`:'Par';
+  $('steps').textContent=fmt(score());
+  $('opt').textContent=fmt(L.par);
+  $('en').textContent=`${S.energy} / ${S.max}`;
+  const b=$('enbar');b.style.width=Math.max(0,100*S.energy/S.max)+'%';b.className=S.energy<=2?'low':'';
+  $('prev').disabled=S.l<=1;
+  $('next').disabled=S.l>=cur().unlocked;
+  $('hint').disabled=ch!==4&&(!!S.hint||!!S.done);
+  $('hint').textContent=ch===4?'Sinkhorn hint':'Hint';
+}
+function opts(){
+  $('pace').innerHTML=PACE.map(([n],i)=>`<button data-p="${i}" aria-pressed="${save.pace===i}">${n}</button>`).join('');
+  $('diff').innerHTML=DIFF.map((d,i)=>`<button data-d="${i}" aria-pressed="${save.diff===i}">${d.name}</button>`).join('');
+  const t=total();
+  $('chlabel').textContent=`Your tortoise · ${t} star${t===1?'':'s'} collected`;
+  $('chars').innerHTML=CH.map((c,i)=>`<button data-c="${i}" aria-pressed="${save.ch===i}" ${t<c.need?'disabled':''}><svg viewBox="-52 -62 104 112" aria-hidden="true">${body(c)}</svg>${c.name}${t<c.need?`<span>★ ${c.need}</span>`:''}</button>`).join('');
+}
+const say=t=>{$('msg').textContent=t};
+const ease=e=>e<.5?2*e*e:1-((-2*e+2)**2)/2;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function tween(ms,f){return new Promise(res=>{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms);f(k);k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})}
+const hungry=()=>S.ag.filter(a=>!a.full).length;
+const CHEER=['Plod.','Plod, plod.','Steady now.','Enjoying the view.','One more slow stride.','No rush. Well, no choice.'];
+
+function plan(t){
+  const a=S.ag[S.act],p={x:a.x,y:a.y},dx=t.x-p.x,dy=t.y-p.y,dist=Math.hypot(dx,dy);
+  if(dist<4)return null;
+  const ux=dx/dist,uy=dy/dist,want=Math.min(SL,dist),go=sweep(p,ux,uy,want,L.obs);
+  return{ux,uy,want,go,end:{x:p.x+ux*go,y:p.y+uy*go}};
+}
+function pick(i){
+  if(busy||S.done||S.ag[i].full)return;
+  S.act=i;agents();
+  const a=S.ag[i];say(`${fam(a.nest).name} family baby ready.${L.ch===2&&S.fam[a.nest]>=0?` This family eats at ${FN[L.patches[S.fam[a.nest]].t].toLowerCase()} ${S.fam[a.nest]+1}.`:''}`);
+}
+function nextActive(){
+  const a=S.ag[S.act];let i=S.ag.findIndex(b=>!b.full&&b.nest===a.nest);
+  if(i<0)i=S.ag.findIndex(b=>!b.full);
+  if(i>=0)S.act=i;
+}
+async function stride(t){
+  if(S.done)return;
+  if(busy){say('Patience. Still walking.');return}
+  const a=S.ag[S.act];if(!a||a.full)return say('Pick a hungry baby first: tap it or its nest.');
+  const cost=L.ch===3?2*a.k+1:1;
+  if(cost>S.energy)return say(`Too tired: this stride needs ${cost} stamina.`);
+  const m=plan(t);if(!m)return;
+  busy=true;$('hintg').style.display='none';
+  const target=Math.atan2(m.ux,-m.uy)*180/Math.PI,diff=((target-a.ang)%360+540)%360-180;
+  if(Math.abs(diff)>1){const a0=a.ang;await tween((RM?60:150)*Math.abs(diff)/45,e=>{a.ang=a0+diff*ease(e);place(S.act)})}
+  a.ang=target;place(S.act);
+  if(m.go<6){
+    const x0=a.x,y0=a.y;
+    await tween(320,e=>{const s=Math.sin(e*Math.PI)*Math.max(m.go,8);a.x=x0+m.ux*s;a.y=y0+m.uy*s;place(S.act)});
+    a.x=x0;a.y=y0;place(S.act);say('Something is in the way. No tap used.');
+    busy=false;return;
+  }
+  const wasHome=a.k===0,s0={x:a.x,y:a.y},b=m.end;
+  if(wasHome&&a.nest>=0)S.ag.forEach((z,i)=>place(i));
+  const hits=L.mode?[]:L.patches.map((f,i)=>[i,f]).filter(([i,f])=>S.bites[i]&&segDist(f,s0,b)<=ER).map(([i,f])=>[i,((f.x-s0.x)*m.ux+(f.y-s0.y)*m.uy)/m.go]).sort((p,q)=>p[1]-q[1]);
+  const ms=RM?350:PACE[save.pace][1]*(0.45+0.55*m.go/SL);let hi=0;
+  await tween(ms,e=>{
+    a.x=s0.x+(b.x-s0.x)*e;a.y=s0.y+(b.y-s0.y)*e;place(S.act);legs(e*m.go/SL);
+    while(hi<hits.length&&e>=hits[hi][1]){const i=hits[hi][0];S.bites[i]=0;patchUI(i);hi++}
+  });
+  a.x=b.x;a.y=b.y;legs(0);
+  hits.forEach(([i])=>{S.bites[i]=0;patchUI(i)});
+  const tr=[b.x,b.y,a.ang];a.trail.push(tr);addPrint(tr,a.nest>=0);
+  a.k++;S.steps++;S.used+=cost;S.energy-=cost;
+  let ate=hits.length,note='';
+  if(L.mode){
+    const near=L.patches.map((p,j)=>[j,hyp(p,b)]).filter(([j,d])=>S.bites[j]>0&&d<=ER).sort((p,q)=>p[1]-q[1]);
+    let j=near.length?near[0][0]:-1;
+    if(L.ch===2&&S.fam[a.nest]>=0&&j>=0&&j!==S.fam[a.nest]){
+      j=near.some(([q])=>q===S.fam[a.nest])?S.fam[a.nest]:-1;
+      if(j<0)note=`The ${fam(a.nest).name} family eats together at ${FN[L.patches[S.fam[a.nest]].t].toLowerCase()} ${S.fam[a.nest]+1}.`;
+    }
+    if(j>=0){
+      S.bites[j]--;S.plan[a.nest][j]++;if(L.ch===2&&S.fam[a.nest]<0)S.fam[a.nest]=j;
+      const p=L.patches[j],e=sum(S.plan.map(r=>r[j]))-1,an=e*2.2+0.6;
+      a.full=1;a.x=p.x+Math.cos(an)*30;a.y=p.y+Math.sin(an)*26;a.ang=Math.atan2(p.x-a.x,-(p.y-a.y))*180/Math.PI;
+      patchUI(j);ate=1;
+    }
+  }
+  if(ate){
+    const el=els[S.act];
+    await tween(RM?100:420,e=>el.hd.setAttribute('transform',`translate(0 ${Math.sin(e*Math.PI*3)*-4})`));
+    if(L.mode){nextActive();agents()}else el.hd.removeAttribute('transform');
+    const left=L.mode?hungry():sum(S.bites);
+    say(hits.length>1?`Double munch! ${left} left.`:left?`Munch! ${left} ${L.mode?(left>1?'hungry babies':'hungry baby'):(left>1?'snacks':'snack')} to go.`:'Munch!');
+  } else say(note||(m.go<m.want-1?'Bump. Stopped at the obstacle.':CHEER[S.steps%CHEER.length]));
+  hud();
+  const left=L.mode?hungry():sum(S.bites);
+  if(!left)win();
+  else if(L.ch===2&&mongeStuck())fail();
+  else if(L.mode?Math.min(...S.ag.filter(z=>!z.full).map(z=>L.ch===3?2*z.k+1:1))>S.energy:S.energy<=0)nap();
+  busy=false;
+}
+/* Monge: can every family still eat together? */
+function mongeStuck(){
+  const left=S.bites.slice(),need=L.nests.map((z,i)=>S.ag.filter(a=>a.nest===i&&!a.full).length);
+  for(let i=0;i<need.length;i++)if(S.fam[i]>=0){left[S.fam[i]]-=need[i];if(left[S.fam[i]]<0)return true}
+  const free=need.map((x,i)=>i).filter(i=>S.fam[i]<0&&need[i]>0);
+  return free.some(i=>!left.some(y=>y>=need[i]));
+}
+function planTable(){
+  return `<table><tr><th></th>${L.patches.map((p,j)=>`<th>${FN[p.t]} ${j+1}</th>`).join('')}</tr>${L.nests.map((z,i)=>`<tr><th><span class="dot" style="background:${fam(i).col}"></span>${fam(i).name}</th>${L.patches.map((p,j)=>`<td>${S.plan[i][j]}${S.plan[i][j]!==L.plan[i][j]?` <small>(best ${L.plan[i][j]})</small>`:''}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+function win(){
+  S.done=1;const sc=score(),ch=L.ch;
+  let st=sc<=L.par+0.05?3:sc<=L.par+(ch===3?6:2)?2:1;if(S.hint&&ch!==4)st=Math.min(2,st);
+  const before=total(),c=cur(),pb=c.best[S.l];
+  c.stars[S.l]=Math.max(c.stars[S.l]||0,st);c.unlocked=Math.max(c.unlocked,S.l+1);c.best[S.l]=Math.min(pb??Infinity,sc);store();hud();opts();
+  const got=CH.find(k=>k.need>before&&k.need<=total());
+  const unit=ch===3?'stamina':ch===5?'points':'taps';
+  const line=sc<L.par-0.05?`${fmt(sc)} ${unit}: you beat par by ${fmt(L.par-sc)}!`:`${fmt(sc)} ${unit}. Par is ${fmt(L.par)}.`;
+  const extra=ch===3?` W₂ = √(${fmt(sc)}/${S.ag.length}) = ${Math.sqrt(sc/S.ag.length).toFixed(2)} strides per baby.`:ch===5?` That is ${S.steps} taps minus a variety bonus of ${(L.eps*entropy(S.plan)).toFixed(1)}.`:'';
+  overlay(`<h2>${sc<L.par-0.05?'Better than par':st===3?'Right on par':'All fed'}</h2><div class="stars" aria-label="${st} of 3 stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${line}${extra}${pb!=null?` Your best before: ${fmt(pb)}.`:''}${S.hint&&ch!==4&&st===2&&sc<=L.par+0.05?' A hint was used, so 2 stars.':''}${got?` You unlocked ${got.name}!`:''}</p>${L.mode?planTable():''}<div class="ctrl"><button class="ghost" data-a="route">Show par route</button>${st<3?'<button class="ghost" data-a="retry">Try again</button>':''}<button class="hot" data-a="next">Next level</button></div>`);
+  say(L.mode?'Everyone is full and napping.':'Full and happy.');
+}
+function nap(){
+  S.done=2;hud();
+  overlay(`<h2>Time for a nap</h2><p>Out of stamina with ${L.mode?`${hungry()} hungry baby${hungry()>1?'s':''}`:`${sum(S.bites)} snack${sum(S.bites)>1?'s':''}`} left. Par is ${fmt(L.par)}.</p><div class="ctrl"><button class="ghost" data-a="route">Show par route</button><button class="hot" data-a="retry">Try again</button></div>`);
+  say('Zzz.');
+}
+function fail(){
+  S.done=2;hud();
+  overlay(`<h2>A family can't eat together</h2><p>Not enough bites are left for a whole family at one patch. Under Monge's rule families never split, so this plan can't finish.</p>${planTable()}<div class="ctrl"><button class="ghost" data-a="route">Show par route</button><button class="hot" data-a="retry">Try again</button></div>`);
+  say('Families stick together in Monge levels.');
+}
+function overlay(h){const o=$('ov');o.innerHTML=h;o.className='ov on';const b=o.querySelector('.hot');if(b)b.focus()}
+function intro(ch,first){
+  const C=CHAP[ch];
+  overlay(`<h2>${first?'New chapter: ':''}${C.name}</h2><p>${C.intro}</p><div class="math">${C.math}</div><div class="ctrl"><button class="hot" data-a="close">${first?'Start':'Back to the garden'}</button></div>`);
+}
+function showRoute(){
+  const g=$('route'),dot=(p,txt,col)=>`<circle cx="${p.x}" cy="${p.y}" r="13" fill="#fff" stroke="${col}" stroke-width="3" opacity=".95"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="14" font-weight="600" fill="#173a22" font-family="Fredoka,system-ui,sans-serif">${txt}</text>`;
+  const line=(st,col)=>`<polyline points="${st.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>`;
+  if(!L.mode){
+    g.innerHTML=line(L.steps,'#fff')+L.steps.slice(1).map((p,i)=>dot(p,i+1,'#173a22')).join('');
+    say(`Par route: ${L.par} taps, one numbered dot per tap. Can you find a shorter one?`);
+  }else{
+    let h='';
+    L.plan.forEach((row,i)=>row.forEach((x,j)=>{if(!x)return;const st=L.walks[i][j];h+=line(st,fam(i).col)+st.slice(1).map((p,k)=>`<circle cx="${p.x}" cy="${p.y}" r="5" fill="${fam(i).col}"/>`).join('')+dot(st[Math.min(1,st.length-1)],`×${x}`,fam(i).col)}));
+    g.innerHTML=h;
+    say(`Par plan: each coloured line is one trip, ×n is how many babies take it. Dots are strides.`);
+  }
+  g.style.display='';$('ov').className='ov';
+}
+function drawPlan(P,label){
+  const g=$('plan');
+  g.innerHTML=L.nests.map((z,i)=>L.patches.map((p,j)=>{
+    const w=P[i][j];if(w<0.05)return'';
+    const col=fam(i).col,mx=z.x+(p.x-z.x)*.55,my=z.y+(p.y-z.y)*.55;
+    return `<line x1="${z.x}" y1="${z.y}" x2="${p.x}" y2="${p.y}" stroke="${col}" stroke-width="${2+w*5}" stroke-linecap="round" opacity="${.35+.6*Math.min(1,w/2)}"/><circle cx="${mx}" cy="${my}" r="16" fill="#fff" stroke="${col}" stroke-width="3"/><text x="${mx}" y="${my+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#173a22" font-family="Fredoka,system-ui,sans-serif">${fmt(w)}</text>`;
+  }).join('')).join('');
+  g.style.display='';if(label)say(label);
+}
+let sinkRun=0;
+async function hint(){
+  if(busy||S.done)return;
+  const ch=L.ch;
+  if(!L.mode){
+    if(S.hint)return;
+    const a=S.ag[0],p={x:a.x,y:a.y},ids=L.patches.map((f,i)=>i).filter(i=>S.bites[i]),R0=dijk(L.G,p,SPAD);
+    const best=order(ids.length,(i,j)=>(i?L.Rs[ids[i-1]+1]:R0).d[ids[j-1]+1]);
+    const st=walk(route(L.G,R0,L.Rs,best.ord.map(k=>ids[k])),L.obs,SPAD);
+    if(st.length<2)return;
+    const q=st[1];
+    $('hintl').setAttribute('x1',a.x);$('hintl').setAttribute('y1',a.y);$('hintl').setAttribute('x2',q.x);$('hintl').setAttribute('y2',q.y);
+    $('hintc').setAttribute('cx',q.x);$('hintc').setAttribute('cy',q.y);$('hintg').style.display='';
+    S.hint=1;hud();
+    return say(st.length-1>S.energy?'Not enough stamina left for every snack. Try a restart.':`Tap the glowing ring. From here, ${st.length-1} taps can finish. This level now gives at most 2 stars.`);
+  }
+  if(ch===4||ch===5){
+    if(ch===5&&S.hint)return;
+    if(ch===5){S.hint=1;hud()}
+    const a=L.nests.map(z=>z.a),b=L.patches.map(p=>p.b),fr=sinkhorn(a,b,L.C,L.tau),run=++sinkRun;
+    for(let k=0;k<fr.length;k++){
+      if(run!==sinkRun||S.done)return;
+      drawPlan(fr[k],`Sinkhorn, ε = ${L.tau.toFixed(2)}: ${k===0?'blurred kernel e^(−c/ε)':`step ${k}, rescaling ${k%2?'nests':'patches'} to match`}.`);
+      await wait(RM?20:k<6?380:120);
+    }
+    return say(ch===4?`Sinkhorn's soft plan at ε = ${L.tau.toFixed(2)}. Thick arrows carry more babies; round it to whole babies yourself.`:`The exact regularized plan for ε = ${L.eps}, before rounding to whole babies. This level now gives at most 2 stars.`);
+  }
+  if(S.hint)return;
+  S.hint=1;hud();
+  drawPlan(L.plan,`The ${CHAP[ch].name} plan from the nests: the number on each arrow is how many babies make that trip. This level now gives at most 2 stars.`);
+}
+function go(l){
+  if(busy||l<1||l>cur().unlocked)return;
+  sinkRun++;newState(l);draw();hud();
+  const ch=L.ch;say(`${CHAP[ch].name}: ${CHAP[ch].rule}`);
+  if(!save.seen[ch]){save.seen[ch]=1;store();intro(ch,true)}
+}
+
+$('ov').addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(a==='route')showRoute();if(a==='retry')go(S.l);if(a==='next')go(S.l+1);if(a==='close')$('ov').className='ov'});
+$('restart').addEventListener('click',()=>go(S.l));
+$('rules').addEventListener('click',()=>intro(L.ch,false));
+$('hint').addEventListener('click',hint);
+$('prev').addEventListener('click',()=>go(S.l-1));
+$('next').addEventListener('click',()=>go(S.l+1));
+$('pace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;save.pace=+b.dataset.p;store();opts();say(`Pace: ${PACE[save.pace][0]}. A full stride takes ${PACE[save.pace][1]/1000} s.`)});
+$('diff').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;save.diff=+b.dataset.d;store();opts();go(cur().unlocked)});
+$('chars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||busy)return;save.ch=+b.dataset.c;store();opts();agents();say(`${CH[save.ch].name} is ready to plod.`)});
+
+/* input: tap a baby or nest to pick it; otherwise press, aim, release to stride */
+const toW=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+function picked(t){
+  if(!L.mode)return -1;
+  let bi=-1,bd=28;
+  S.ag.forEach((a,i)=>{if(a.full||i===S.act)return;const d=hyp(vis(i),t);if(d<bd){bd=d;bi=i}});
+  if(bi>=0)return bi;
+  const n=L.nests.findIndex(z=>hyp(z,t)<38);
+  if(n>=0&&S.ag[S.act].nest!==n||n>=0&&S.ag[S.act].k>0){const i=S.ag.findIndex(a=>a.nest===n&&!a.full&&a.k===0);if(i>=0&&i!==S.act)return i}
+  return -1;
+}
+function showAim(t){
+  const g=$('aim');
+  if(busy||S.done||S.ag[S.act].full){g.style.display='none';return}
+  const m=plan(t);if(!m){g.style.display='none';return}
+  const a=S.ag[S.act];
+  $('aiml').setAttribute('x1',a.x);$('aiml').setAttribute('y1',a.y);$('aiml').setAttribute('x2',m.end.x);$('aiml').setAttribute('y2',m.end.y);
+  $('aimc').setAttribute('cx',m.end.x);$('aimc').setAttribute('cy',m.end.y);$('aimc').setAttribute('fill',m.go<m.want-1?'#ff4d5e':'#fff');
+  g.style.display='';
+}
+let sel=-1;
+svg.addEventListener('pointerdown',e=>{const t=toW(e);sel=picked(t);aim=t;try{svg.setPointerCapture(e.pointerId)}catch(_){}if(sel<0)showAim(t)});
+svg.addEventListener('pointermove',e=>{if(aim&&sel<0){aim=toW(e);showAim(aim)}});
+svg.addEventListener('pointercancel',()=>{aim=null;sel=-1;$('aim').style.display='none'});
+svg.addEventListener('pointerup',e=>{
+  if(!aim)return;const t=toW(e);aim=null;$('aim').style.display='none';
+  if(sel>=0){const i=sel;sel=-1;return pick(i)}
+  const a=S.ag[S.act];
+  if(Math.hypot(t.x-a.x,t.y-a.y)<TR*.8)return say('That tickles. Tap where you want to go.');
+  stride(t);
+});
+const KEYS={ArrowUp:0,ArrowRight:2,ArrowDown:4,ArrowLeft:6,e:1,c:3,z:5,q:7,PageUp:1,PageDown:3,End:5,Home:7};
+addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&L&&L.mode&&!e.target.closest?.('button,svg')){}
+  const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];
+  if(k==null||e.target.closest?.('button'))return;
+  e.preventDefault();const a=S.ag[S.act],an=k*Math.PI/4;stride({x:a.x+Math.sin(an)*SL,y:a.y-Math.cos(an)*SL});
+});
+
+if($('road'))$('road').innerHTML=CHAP.map((c,i)=>`<div class="ch"><h3>${c.name}<small>${i<5?`Levels ${c.from} to ${CHAP[i+1].from-1}`:`Levels ${c.from} and on`}</small><div class="bar2" style="width:${(i+1)/6*100}%"></div></h3><p>${c.rule}</p><p class="mx">${c.mx}</p></div>`).join('');
+
+window.claude?.hot?.snapshot(()=>({save,S}));
+const start=d=>{
+  const had=load();
+  if(!had&&d&&d.save&&d.save.v===2)Object.assign(save,d.save,{seen:d.save.seen||{}});
+  if(d&&d.S&&d.S.v===4&&d.S.diff===save.diff&&d.S.l<=cur().unlocked){newState(d.S.l);if(!d.S.done)Object.assign(S,d.S)}
+  else newState(cur().unlocked);
+  opts();draw();hud();
+  say(`${CHAP[L.ch].name}: ${CHAP[L.ch].rule}`);
+  if(!save.seen[L.ch]){save.seen[L.ch]=1;store();intro(L.ch,true)}
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

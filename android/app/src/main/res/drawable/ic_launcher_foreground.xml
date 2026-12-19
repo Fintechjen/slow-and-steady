@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Top-down tortoise, kept inside the adaptive icon's 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- legs, tail, head -->
+    <path android:fillColor="#93AB4C" android:strokeColor="#5D6E2C" android:strokeWidth="1.5"
+        android:pathData="M30,42a7,7 0,1 0,14 0a7,7 0,1 0,-14 0ZM64,42a7,7 0,1 0,14 0a7,7 0,1 0,-14 0ZM30,72a7,7 0,1 0,14 0a7,7 0,1 0,-14 0ZM64,72a7,7 0,1 0,14 0a7,7 0,1 0,-14 0ZM50,77L54,85L58,77Z" />
+    <path android:fillColor="#A3BC58" android:strokeColor="#5D6E2C" android:strokeWidth="1.5"
+        android:pathData="M45.5,30a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0Z" />
+    <path android:fillColor="#1B1B1B"
+        android:pathData="M48.9,26a1.6,1.6 0,1 0,3.2 0a1.6,1.6 0,1 0,-3.2 0ZM55.9,26a1.6,1.6 0,1 0,3.2 0a1.6,1.6 0,1 0,-3.2 0Z" />
+    <!-- shell -->
+    <path android:fillColor="#74441E" android:strokeColor="#4A2A10" android:strokeWidth="2"
+        android:pathData="M33,57a21,24 0,1 0,42 0a21,24 0,1 0,-42 0Z" />
+    <path android:fillColor="#A5692C"
+        android:pathData="M38,57a16,19 0,1 0,32 0a16,19 0,1 0,-32 0Z" />
+    <path android:strokeColor="#6B3F1B" android:strokeWidth="1.8"
+        android:pathData="M54,49L54,38M61,53L68,47M61,61L68,67M54,65L54,76M47,61L40,67M47,53L40,47" />
+    <path android:fillColor="#D79D55" android:strokeColor="#6B3F1B" android:strokeWidth="1.8"
+        android:pathData="M54,49L61,53L61,61L54,65L47,61L47,53Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.3" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M40,47C44,38 56,36 63,41" />
+</vector>

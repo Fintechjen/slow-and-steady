@@ -1,0 +1,4 @@
+// Android Studio may offer to upgrade this plugin version when you open the project: accept it.
+plugins {
+    id 'com.android.application' version '8.11.1' apply false
+}
